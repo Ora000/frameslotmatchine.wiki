@@ -152,9 +152,9 @@ repeat: 10   ステップが表示される回数
 
 sound: "BLOCK_NOTE_BLOCK_HARP"   ステップが表示されるときに出る音
 
-items: [empty, random, random]  
+## **ここ！！！重要！！！！**
 
-**ここ！！！重要！！！！**
+items: [empty, random, random]  
 
 ステップが表示されてる時に入る絵柄
 
