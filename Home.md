@@ -231,3 +231,76 @@ mode-change: "jackpot"   当たったときに変わるモード
 
 
 **残念 まだ変数がある**
+
+# **5.変数**
+
+説明めんどいからここからちょっと雑になる sry
+
+    variables:
+      昇格チャンス: 0
+      回数: 0
+      チャンスタイム: -1
+
+最初に書かないといけないやつ(high_risk:(スロットの名前)の次)
+
+variables:　最初に設定される変数(変数名は日本語可能)
+
+        guaranteed-results:
+          # 順序が重要!厳しい条件を上に
+          finish:
+            condition: "回数 <= 0"
+            results: [COBBLESTONE, COBBLESTONE, COBBLESTONE]
+        variable-changes:
+          昇格チャンス:
+            operation: set
+            value: 0
+        spin-end-variable-changes:
+          チャンスタイム:
+            operation: subtract
+            value: 1
+
+これはmodeの部分
+
+guaranteed-results:  if文みたいなやつ  もし特定の変数の文字が...なら...みたいなかんじ
+
+finish:   名前 なんでも(日本語不可)
+
+condition: "回数 <= 0"   ifの部分  "回数"は変数名 
+
+results: [COBBLESTONE, COBBLESTONE, COBBLESTONE]  成功時に揃わせる絵柄(カスタムモデルデータ可能)
+
+variable-changes:  モードに突入したときに変更する変数
+
+set add subtractが可能だったはず
+
+spin-end-variable-changes:   そのモードで1回転回した時に変更する変数
+
+        variable-changes:
+          回数:
+            operation: subtract    # 演算方法
+            value: 1
+        end-player-message: "§b§l残り: ${回数} 回"
+        conditional-mode-changes:
+          why:
+            condition: "チャンスタイム >= 0"
+            mode: "why"
+
+これはpriceの部分
+
+variable-changes:   揃ったときに変更させる変数(variable-changes:と使い方は同じ)
+
+end-player-message:  揃った後にプレイヤーに表示させる文字( ${回数} これで変数の数が表示可能)
+
+conditional-mode-changes:   guaranteed-results:のオルタネイティブバージョン 使い方は同じ
+
+mode: "why"  成功したときに変更するモード
+
+変数の説明終わったぞ おい
+
+# **さいごに**
+
+ひとまず一通りのおおまかな設定はこれだけ
+
+ただここに書かれてない設定とかがかなりあるからそれは暇なときに編集しておく
+
+それじゃ  良きスロットライフを！
