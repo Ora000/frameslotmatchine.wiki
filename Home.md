@@ -54,6 +54,20 @@ high_risk:
 
     default-mode: "normal"
 
+    effect:
+
+      duration: 40
+
+      change-interval: 2
+
+      sound: "BLOCK_NOTE_BLOCK_HARP"
+
+      win-sound: "ENTITY_PLAYER_LEVELUP"
+
+      reel-speed: [1.5, 1.5, 1.5]
+
+      reel-stop-ticks: [20, 30, 40]
+
 こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して)
 
 high_risk:  スロットの名前 high_riskの部分を変えれる(日本語不可)
@@ -71,6 +85,20 @@ custom-model-data: 24 たぶん一番重要 テクスチャパックのカスタ
 cost: 1000.0   1回転の値段(vault連携しないと反応なし)
 
 default-mode: "normal" 通常のモード(モードは下に記載)
+
+effect:    なんて説明したらいいんだろこれ
+
+duration: 40  おぼえてない 確か通常時スロットが回る時間(単位はtick)
+
+change-interval: 2   なにこれ
+
+sound: "BLOCK_NOTE_BLOCK_HARP"   通常時に回ったときになる音
+
+win-sound: "ENTITY_PLAYER_LEVELUP"   勝ったときになる音
+
+reel-speed: [1.5, 1.5, 1.5]   通常時にリールが回るスピード(単位はtick)
+
+reel-stop-ticks: [20, 30, 40]  通常時にリールが止まるとき(単位はtick)
 
 # **2.カスタム演出設定**
 
@@ -105,5 +133,21 @@ default-mode: "normal" 通常のモード(モードは下に記載)
 これができたらかなり面白くなる
 
 csbb3:   演出名 なんでもok(日本語no)
+
 description: "チャレンジ開始 水"   演出名 なんでもok(日本語ok)
-chance: 25.0  演出が出る確率
+
+chance: 25.0  演出が出る確率  たしか小数点以下5桁くらいまで設定可能 たぶん！！！
+
+modes: [re]   この演出が出るモード(モード(以下省略))
+
+broadcast: "§6§l何か落ちている..."  全体チャットに表示させる文字  カラコ使用可能
+
+**steps:   演出を設定する場所（この下から演出関係）**
+
+step1:   演出のステップ数(この場合は1回目)
+
+delay: 10   ステップが表示される間隔(単位はtick)
+
+repeat: 10   ステップが表示される回数
+
+sound: "BLOCK_NOTE_BLOCK_HARP"   ステップが表示されるときに出る音
