@@ -44,4 +44,11 @@ high_risk:
 
         natural: true
 
-こういうスロットを作ったとしよう
+        custom-model-data: 24
+
+こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して
+high_risk:  スロットの名前 high_riskの部分を変えれる(日本語不可)
+symbols:    絵柄の部分
+nether_star:ただのシンボルの名前 適当でok
+material: GOLD_INGOT絵柄 これはすべて大文字じゃないとダメ
+natural: true  演出とかなしで揃うかどうか(だがしかし機能しないからどうでもいい)
