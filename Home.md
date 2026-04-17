@@ -17,7 +17,7 @@
 以下、claudeニキに作ってもらったテンプレート
 
 
-# ハイリスクハイリターンテンプレート（例）
+ハイリスクハイリターンテンプレート（例）
   high_risk:
     symbols:
       nether_star:
@@ -81,4 +81,4 @@
       "DIAMOND-DIAMOND-DIAMOND":
         money: 50000.0
         message: "§b§lダイヤ3つ！大当たり！"
-        mode-change: null `
+        mode-change: null
