@@ -192,3 +192,42 @@ cost-multiplier: 1.0　モード中に1回転にかかる金額(倍率)
 prize-multiplier: 1.0　モード中に当選時にもらえる金額(倍率)
 
 message: "§5§l[★★★ ジャックポット ★★★] 配当100倍！"  モードに突入したときに全体表示される文字
+
+なーんだ、簡単じゃん
+
+そう思ったそこのお前、頭ヒルチャールになるな
+
+変数来たら一気に複雑になるぞ
+
+# **4.報酬設定**
+
+    prizes:
+      "NETHER_STAR-NETHER_STAR-NETHER_STAR":
+        money: 100000.0
+        message: "§d§l超ジャックポット！！！"
+        mode-change: "jackpot"
+      
+      "DIAMOND-DIAMOND-DIAMOND":
+        money: 50000.0
+        message: "§b§lダイヤ3つ！大当たり！"
+        mode-change: null
+
+...もう何も言わないぞ。
+
+prizes:   (ry
+
+"NETHER_STAR-NETHER_STAR-NETHER_STAR":   絵柄設定(もちろん:25みたいにカスタムモデルデータ対応)
+
+money: 100000.0   もらえる金額
+
+message: "§d§l超ジャックポット！！！"  当たったときに全体に表示させる文字
+
+mode-change: "jackpot"   当たったときに変わるモード
+
+
+
+...さて、これで一通りの紹介は終わった...
+
+
+
+**残念 まだ変数がある**
