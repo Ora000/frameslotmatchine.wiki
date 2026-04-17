@@ -167,3 +167,16 @@ empty  何も絵柄を表示しない
 copy:0  特定の額縁の絵柄と同じにする(0or1or2が入力可能)
 
 keep　前の絵柄と同じ
+
+# **3.モード設定**
+
+    modes:
+      normal:
+        cost-multiplier: 1.0
+        prize-multiplier: 1.0
+        message: "§c[ハイリスクモード]"
+      
+      jackpot:
+        cost-multiplier: 1.0
+        prize-multiplier: 100.0
+        message: "§5§l[★★★ ジャックポット ★★★] 配当100倍！"
