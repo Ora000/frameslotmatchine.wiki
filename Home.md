@@ -84,7 +84,7 @@ custom-model-data: 24 たぶん一番重要 テクスチャパックのカスタ
 
 cost: 1000.0   1回転の値段(vault連携しないと反応なし)
 
-default-mode: "normal" 通常のモード(モードは下に記載)
+default-mode: "normal" 通常のモード([モードは下に記載](https://github.com/Ora000/frameslotmatchine/wiki))
 
 effect:    なんて説明したらいいんだろこれ
 
@@ -138,7 +138,7 @@ description: "チャレンジ開始 水"   演出名 なんでもok(日本語ok)
 
 chance: 25.0  演出が出る確率  たしか小数点以下5桁くらいまで設定可能 たぶん！！！
 
-modes: [re]   この演出が出るモード(モード(以下省略))
+modes: [re]   この演出が出るモード([モードは以下省略](https://github.com/Ora000/frameslotmatchine/wiki))
 
 broadcast: "§6§l何か落ちている..."  全体チャットに表示させる文字  カラコ使用可能
 
