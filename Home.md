@@ -17,8 +17,11 @@
 ハイリスクハイリターンテンプレート（例）
 
 high_risk:
+
     symbols:
+
       nether_star:
+
         material: NETHER_STAR
 
         natural: false
