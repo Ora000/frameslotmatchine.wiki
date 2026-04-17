@@ -14,165 +14,68 @@
 
 # **1.基本設定**
 
-`  MUGI:`
-    `# シンボル設定`
+`  # ハイリスクハイリターンテンプレート（例）`
+  `high_risk:`
     `symbols:`
-      `hoe:`
-        `material: WOODEN_HOE`
-        `natural: false  # プレミア演出でのみ`
-      `tane:`
-        `material: WHEAT_SEEDS`
+      `nether_star:`
+        `material: NETHER_STAR`
         `natural: false`
-      `komugi:`
-        `material: WHEAT`
+      `diamond:`
+        `material: DIAMOND`
         `natural: false`
-      `pickaxe:`
-        `material: WATER_BUCKET`
-        `natural: false`
-      `oak:`
-        `material: OAK_LOG`
-        `natural: false`
-
-    `# 基本料金`
-    `cost: 50.0`
+      `emerald:`
+        `material: EMERALD`
+        `natural: true`
+      `gold_ingot:`
+        `material: GOLD_INGOT`
+        `natural: true`
     
-    `# デフォルトモード`
+    `cost: 1000.0`
     `default-mode: "normal"`
-
-    `# 通常演出`
-    `effect:`
-      `duration: 80`
-      `change-interval: 5`
-      `sound: "ITEM_BONE_MEAL_USE"`
-      `win-sound: "ENTITY_PLAYER_LEVELUP"`
-      `reel-speed: [5, 5, 5]`
-      `reel-stop-ticks: [40, 60, 80]`
     
-    `# カスタム演出`
+    `effect:`
+      `duration: 100`
+      `change-interval: 4`
+      `sound: "BLOCK_PORTAL_AMBIENT"`
+      `win-sound: "UI_TOAST_CHALLENGE_COMPLETE"`
+    
     `custom-effects:`
-      `seeds:`
-        `description: "a"`
-        `chance: 10.0`
-        `modes: [normal]`
+      `ultra_premium:`
+        `description: "超プレミア演出 - ネザースター確定の超激レア演出"`
+        `chance: 2.0`
+        `broadcast: "§c§l★★★ %player%さんに超プレミア演出！ ★★★"`
         `steps:`
           `step1:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [random, random, random]`
+            `delay: 10`
+            `sound: "ENTITY_ENDER_DRAGON_GROWL"`
+            `items: [NETHER_STAR, NETHER_STAR, NETHER_STAR]`
           `step2:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT_SEEDS, random, random]`
+            `delay: 15`
+            `sound: "ENTITY_WITHER_SPAWN"`
+            `items: [DIAMOND, NETHER_STAR, DIAMOND]`
           `step3:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT_SEEDS, WHEAT_SEEDS, random]`
-          `step4:`
-            `delay: 1`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT_SEEDS, WHEAT_SEEDS, WHEAT_SEEDS]`
-
-      `hoe:`
-        `description: "b"`
-        `chance: 2.5`
-        `modes: [normal]`
-        `steps:`
-          `step1:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [random, random, random]`
-          `step2:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WOODEN_HOE, random, random]`
-          `step3:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WOODEN_HOE, WOODEN_HOE, random]`
-          `step4:`
-            `delay: 1`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WOODEN_HOE, WOODEN_HOE, WOODEN_HOE]`
-
-      `weat:`
-        `description: "c"`
-        `chance: 1.5`
-        `modes: [normal]`
-        `steps:`
-          `step1:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [random, random, random]`
-          `step2:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT, random, random]`
-          `step3:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT, WHEAT, random]`
-          `step4:`
-            `delay: 1`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WHEAT, WHEAT, WHEAT]`
-
-      `water:`
-        `description: "d"`
-        `chance: 1.5`
-        `modes: [normal]`
-        `steps:`
-          `step1:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [random, random, random]`
-          `step2:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WATER_BUCKET, random, random]`
-          `step3:`
-            `delay: 5`
-            `repeat: 5`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WATER_BUCKET, WATER_BUCKET, random]`
-          `step4:`
-            `delay: 1`
-            `sound: "ITEM_BONE_MEAL_USE"`
-            `items: [WATER_BUCKET, WATER_BUCKET, WATER_BUCKET]`
-
+            `delay: 20`
+            `sound: "ENTITY_PLAYER_LEVELUP"`
+            `items: [NETHER_STAR, NETHER_STAR, NETHER_STAR]`
+    
     `modes:`
       `normal:`
         `cost-multiplier: 1.0`
         `prize-multiplier: 1.0`
-        `message: "§7[通常モード]"`
-
+        `message: "§c[ハイリスクモード]"`
+      
+      `jackpot:`
+        `cost-multiplier: 1.0`
+        `prize-multiplier: 100.0`
+        `message: "§5§l[★★★ ジャックポット ★★★] 配当100倍！"`
+    
     `prizes:`
-      `"WOODEN_HOE-WOODEN_HOE-WOODEN_HOE":`
-        `money: 500.0`
-        `message: "§6§lクワ揃い！"`
-        `mode-change: "normal"`
+      `"NETHER_STAR-NETHER_STAR-NETHER_STAR":`
+        `money: 100000.0`
+        `message: "§d§l超ジャックポット！！！"`
+        `mode-change: "jackpot"`
       
-      `"WHEAT_SEEDS-WHEAT_SEEDS-WHEAT_SEEDS":`
-        `money: 350.0`
-        `message: "§a§l種揃い！"`
-        `mode-change: "normal"`
-      
-      `"WHEAT-WHEAT-WHEAT":`
-        `money: 100.0`
-        `message: "§e§l小麦揃い！"`
-        `mode-change: "normal"`
-      
-      `"WATER_BUCKET-WATER_BUCKET-WATER_BUCKET":`
-        `money: 100.0`
-        `message: "§b§l水バケツ揃い！"`
-        `mode-change: "normal"`
+      `"DIAMOND-DIAMOND-DIAMOND":`
+        `money: 50000.0`
+        `message: "§b§lダイヤ3つ！大当たり！"`
+        `mode-change: null`
