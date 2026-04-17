@@ -14,6 +14,32 @@
 
 # **1.基本設定**
 
-# ハイリスクハイリターンテンプレート（例）
+ハイリスクハイリターンテンプレート（例）
 
 high_risk:
+
+    symbols:
+
+      nether_star:
+
+        material: NETHER_STAR
+
+        natural: false
+
+      diamond:
+
+        material: DIAMOND
+
+        natural: false
+
+      emerald:
+
+        material: EMERALD
+
+        natural: true
+
+      gold_ingot:
+
+        material: GOLD_INGOT
+
+        natural: true
