@@ -46,6 +46,14 @@ high_risk:
 
         custom-model-data: 24
 
+    基本料金
+
+    cost: 1000.0
+    
+    デフォルトモード
+
+    default-mode: "normal"
+
 こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して
 
 high_risk:  スロットの名前 high_riskの部分を変えれる(日本語不可)
@@ -59,3 +67,35 @@ material: GOLD_INGOT絵柄 これはすべて大文字じゃないとダメ
 natural: true  演出とかなしで揃うかどうか(だがしかし機能しないからどうでもいい)
 
 custom-model-data: 24 たぶん一番重要 テクスチャパックのカスタムモデルデータ
+
+cost: 1000.0   1回転の値段(vault連携しないと反応なし)
+
+default-mode: "normal" 通常のモード(モードは下に記載)
+
+# **2.カスタム演出設定**
+
+      csbb3:
+        description: "チャレンジ開始 水"
+        chance: 25.0
+        modes: [re]
+        broadcast: "§6§l何か落ちている..."
+        steps:
+          step1:
+            delay: 10
+            repeat: 10
+            sound: "BLOCK_NOTE_BLOCK_HARP"
+            items: [random, random, random]
+          step2:
+            delay: 10
+            repeat: 2
+            sound: "BLOCK_NOTE_BLOCK_HARP"
+            items: [random, DIAMOND, random]
+          step3:
+            delay: 10
+            repeat: 2
+            sound: "BLOCK_NOTE_BLOCK_HARP"
+            items: [DIAMOND, DIAMOND, random]
+          step4:
+            delay: 10
+            sound: "BLOCK_NOTE_BLOCK_HARP"
+            items: [DIAMOND, DIAMOND, DIAMOND]
