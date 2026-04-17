@@ -54,7 +54,7 @@ high_risk:
 
     default-mode: "normal"
 
-こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して
+こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して)
 
 high_risk:  スロットの名前 high_riskの部分を変えれる(日本語不可)
 
@@ -84,12 +84,12 @@ default-mode: "normal" 通常のモード(モードは下に記載)
             delay: 10
             repeat: 10
             sound: "BLOCK_NOTE_BLOCK_HARP"
-            items: [random, random, random]
+            items: [empty, random, random]
           step2:
             delay: 10
             repeat: 2
             sound: "BLOCK_NOTE_BLOCK_HARP"
-            items: [random, DIAMOND, random]
+            items: [random, DIAMOND:5, random]
           step3:
             delay: 10
             repeat: 2
@@ -97,5 +97,13 @@ default-mode: "normal" 通常のモード(モードは下に記載)
             items: [DIAMOND, DIAMOND, random]
           step4:
             delay: 10
-            sound: "BLOCK_NOTE_BLOCK_HARP"
+            sound: "minecraft:slot_ooatari1"
             items: [DIAMOND, DIAMOND, DIAMOND]
+
+これは別の自分が作ったスロットから持ってきたやつ
+
+これができたらかなり面白くなる
+
+csbb3:   演出名 なんでもok(日本語no)
+description: "チャレンジ開始 水"   演出名 なんでもok(日本語ok)
+chance: 25.0  演出が出る確率
