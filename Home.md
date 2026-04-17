@@ -57,3 +57,5 @@ nether_star:ただのシンボルの名前 適当でok
 material: GOLD_INGOT絵柄 これはすべて大文字じゃないとダメ
 
 natural: true  演出とかなしで揃うかどうか(だがしかし機能しないからどうでもいい)
+
+custom-model-data: 24 たぶん一番重要 テクスチャパックのカスタムモデルデータ
