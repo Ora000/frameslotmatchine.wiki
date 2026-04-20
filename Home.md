@@ -304,3 +304,23 @@ mode: "why"  成功したときに変更するモード
 ただここに書かれてない設定とかがかなりあるからそれは暇なときに編集しておく
 
 それじゃ  良きスロットライフを！
+
+# **ちょっと深い設定**
+1.カスタム演出
+
+Itemの指定の部分では
+
+random, copy:(数値), empty, keepのほかに、sequential, symbol:(数値), offset:(数値):(数値2):randomも可能
+
+### **randomとsequentialの違い**
+random: 完全にランダム 順番とか関係なし
+
+sequential: 順番にランダム 
+
+randomはハズレとして、sequentialは回転中の演出として使える！
+
+他
+
+symbol:(数値)  : symbolの部分
+
+offset:(数値):(数値2):random : randomの部分の(数値)の絵柄から(数値2)分前(後ろ)の絵柄にする
