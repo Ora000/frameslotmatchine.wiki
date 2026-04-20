@@ -325,3 +325,19 @@ randomはハズレとして、sequentialは回転中の演出として使える�
 symbol:(数値)  : symbolの部分
 
 offset:(数値):(数値2):random : randomの部分の(数値)の絵柄から(数値2)分前(後ろ)の絵柄にする
+
+## **2.モード**
+        normal-results:
+          pattern1:
+            weight: 10.0  # 50%
+            pattern: [IRON_NUGGET:31, IRON_NUGGET:26, IRON_NUGGET:27]
+
+normal-results: 通常時に揃う絵柄
+
+pattern1: パターン(数字は1,2,3...)
+
+weight: 10.0 絵柄が出る確率
+pattern: 出てくる絵柄
+
+## **3.賞金**
+製作中...
