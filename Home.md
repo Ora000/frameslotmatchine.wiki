@@ -585,3 +585,6 @@ slots:
 6. ボタン演出用額縁を右クリック（`/frameslot done` で完了）
 7. 看板を右クリック（`/frameslot dfskip` でスキップ）
 8. 演出用額縁を右クリックして `/frameslot dfname 名前` で命名（`/frameslot done` で完了）
+
+
+いやー....AIってすごいね()
