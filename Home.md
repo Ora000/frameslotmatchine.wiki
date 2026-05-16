@@ -10,334 +10,578 @@
 
 だけど欲しい部分追加したらこうなっちゃったんだよ   ゆるして
 
-まあいいや とりあえず使い方
+まあいいや とりあえず使い方(from AI)
 
-# **1.基本設定**
+## 1. 自分用（プレイヤー向け）
 
-ハイリスクハイリターンテンプレート（例）
+### スロットの使い方
 
-high_risk:
+1. スロット横の椅子に座る（Gsit連携）
+2. レバー右クリック → 料金が引かれて回転開始
+3. 絵柄が揃ったら賞金が入る
+4. ボタン演出が出たら表示されているアイテム入り額縁をクリック
 
-    symbols:
+### 看板の見方
 
-      nether_star:
+| 行 | 内容 |
+|---|---|
+| 1行目 | `大当: N` — 大当たりの累計回数（大当たり中は赤↔黄色で点滅） |
+| 2行目 | `★★★V★★★` — 当選直後 / `継続:N` — 大当たり継続中 / `前回:N` — 前回の継続数 |
+| 3行目 | `スタート: N` — 大当たり後から回した回数 |
 
-        material: NETHER_STAR
+---
 
-        natural: false
+## 2. 開発者向け — テンプレート設定
 
-      diamond:
+テンプレートは `config.yml` の `templates:` 以下に書く。
+スロット作成時に `/frameslot create` → テンプレート名を指定して使う。
 
-        material: DIAMOND
+```yaml
+templates:
+  テンプレート名:
+    display-name: "&6スロット名"   # 看板2行目などに表示
+    cost: 100.0                    # 1回のベット額（Vault経由）
+    default-mode: "normal"         # 起動時のモード名
+    prevent-match-in-normal: false # trueにするとnormalモードで揃い防止（後述のprevent-matchより古い設定）
+    stock-multiplier: 10           # ストック放出時の倍率
 
-        natural: false
+    symbols: ...
+    random-display-symbols: ...
+    symbol-groups: ...
+    variables: ...
+    effect: ...
+    custom-effects: ...
+    modes: ...
+    prizes: ...
+    sign: ...
+```
 
-      emerald:
+---
 
-        material: EMERALD
+### symbols
 
-        natural: true
+スロットの結果として使われる絵柄の定義。
 
-      gold_ingot:
+```yaml
+symbols:
+  キー名:           # 任意の識別名
+    material: DIAMOND          # マテリアル名（大文字）
+    natural: true              # true=通常抽選で出る / false=カスタム演出専用
+    weight: 1.0                # 出現重み（大きいほど出やすい、デフォルト1.0）
+    custom-model-data: 0       # カスタムモデルデータ（省略可、デフォルト0）
+    reel-positions: [0, 1]     # 出現可能なリール番号（0始まり、省略で全リール可）
+```
 
-        material: GOLD_INGOT
+**reel-positions の例:**
 
-        natural: true
+```yaml
+symbols:
+  left_only:
+    material: DIAMOND
+    reel-positions: [0]        # 左リールのみに出現
+  center_only:
+    material: GOLD_INGOT
+    reel-positions: [1]        # 中央リールのみ
+  right_two:
+    material: IRON_INGOT
+    reel-positions: [1, 2]     # 中央・右リールのみ
+  any:
+    material: COAL
+                               # reel-positions省略 → 全リールに出現
+```
 
-        custom-model-data: 24
+---
 
-    基本料金
+### random-display-symbols
 
-    cost: 1000.0
+回転中に表示される絵柄（results判定には使われない）。省略するとsymbolsを使う。
+
+```yaml
+random-display-symbols:
+  キー名:
+    material: IRON_NUGGET
+    custom-model-data: 8
+    weight: 1.0
+```
+
+回転中の表示は `reel-positions` の影響を受けない（常に全リールで使われる）。
+
+---
+
+### symbol-groups
+
+カスタム演出の `group:` / `group-seq:` で使うグループ定義。
+
+```yaml
+symbol-groups:
+  グループ名:
+    - DIAMOND
+    - GOLD_INGOT
+    - IRON_NUGGET:16    # カスタムモデルデータ付きはMATERIAL:CMD形式
+```
+
+---
+
+### variables
+
+スロットが持つ内部変数。各種条件式や演出メッセージで使える。
+
+```yaml
+variables:
+  変数名: 初期値    # 数値または文字列
+  count: 0
+  チャンスタイム: -1
+```
+
+**変数の参照:**
+- メッセージ内: `${変数名}` → 値に置換
+- 条件式: `${変数名} >= 10` の形式
+
+**変数の変更（prizes / modes 内）:**
+
+```yaml
+variable-changes:
+  変数名:
+    operation: add       # add / subtract / multiply / divide / set
+    value: 1
+```
+
+---
+
+### effect
+
+通常回転（カスタム演出なし）の動作設定。
+
+```yaml
+effect:
+  duration: 60             # 回転tick数（20tick = 1秒）
+  change-interval: 2       # 絵柄切り替え間隔（tick）
+  reel-speed: [2, 3, 4]   # リールごとの速度（省略可、デフォルトはchange-interval）
+  reel-stop-ticks: [40, 60, 80]  # リールごとの停止タイミング（省略可）
+
+  sound: BLOCK_NOTE_BLOCK_PLING     # 回転中の効果音（BukkitSound名 or カスタムキー）
+  sound-volume: 1.0
+  sound-pitch: 1.0
+  win-sound: ENTITY_PLAYER_LEVELUP  # 当選時の音（省略可、各prizeで上書きも可）
+  win-sound-volume: 1.0
+  win-sound-pitch: 1.0
+  start-sound: ENTITY_EXPERIENCE_ORB_PICKUP  # 回転開始時の音（省略可）
+  start-sound-volume: 1.0
+  start-sound-pitch: 1.0
+```
+
+カスタムサウンドキー（リソースパック）は小文字で書く。
+例: `minecraft:slot.start`
+
+---
+
+### custom-effects
+
+カスタム演出の定義。チャンス演出・プレミア演出など。
+
+```yaml
+custom-effects:
+  演出名:
+    description: "説明文"
+    chance: 5.0            # 発生確率（%）。変数で動的指定も可: "${変数名} * 2"
+    broadcast: "&6演出発動！"   # 全体チャット（省略可、リスト形式も可）
+    modes: [normal, bonus]  # この演出が出るモード（省略で全モード）
     
-    デフォルトモード
+    # ステップループ（省略可）
+    step-loops:
+      1:
+        start: 0           # ループ開始ステップ番号（0始まり）
+        end: 2             # ループ終了ステップ番号
+        count: 3           # ループ回数
 
-    default-mode: "normal"
+    # 連鎖演出（この演出終了後に別演出を発動）
+    chains:
+      1:
+        effect: "別演出名"
+        chance: 50.0       # 連鎖確率（%）
 
-    effect:
+    steps:
+      step1:
+        delay: 10          # 前のステップからのtick遅延
+        repeat: 1          # このステップを繰り返す回数（省略で1）
+        wait-for-button: false  # trueにするとボタン入力待ち（省略でfalse）
+        
+        sound: BLOCK_NOTE_BLOCK_HARP   # 効果音（省略可）
+        sound-volume: 1.0
+        sound-pitch: 1.0
+        
+        broadcast: "&e演出中！"        # 全体チャット（省略可）
+        player-message: "&a当たりそう！" # 本人のみ（省略可）
 
-      duration: 40
+        # リール絵柄の指定
+        items:
+          - DIAMOND           # 固定絵柄（MATERIAL or MATERIAL:CMD）
+          - random            # 完全ランダム（randomDisplaySymbolsからランダム）
+          - sequential        # 順番ランダム（randomDisplaySymbolsを順番に）
+          - keep              # 前ステップのまま変えない
+          - copy:0            # リール0の現在の絵柄をコピー
+          - offset:0:1        # リール0の次の絵柄
+          - offset:0:-1:symbol # リール0の前の絵柄（symbolsリストから）
+          - group:グループ名  # グループからランダム
+          - group-seq:グループ名  # グループから順番に
+          - symbol:0          # symbolsリストの0番目
+          - prev:0            # 前回スピンのリール0の絵柄
+          - empty             # 額縁を空にする
+          - null              # 変更しない
 
-      change-interval: 2
+        # 演出用額縁の操作
+        display-items:
+          - "額縁名=DIAMOND"         # 指定マテリアルをセット
+          - "額縁名=DIAMOND:16"      # カスタムモデルデータ付き
+          - "額縁名=empty"           # 空にする
+          - "額縁名=null"            # 変更しない
+          - "額縁名=${変数名}"       # 変数で動的指定
+```
 
-      sound: "BLOCK_NOTE_BLOCK_HARP"
+**guaranteed-results（確定出目）:**
 
-      win-sound: "ENTITY_PLAYER_LEVELUP"
+モードの条件を満たすと、カスタム演出なしでこの結果が確定する。
 
-      reel-speed: [1.5, 1.5, 1.5]
+```yaml
+modes:
+  bonus:
+    guaranteed-results:
+      1:
+        condition: "${count} >= 10"
+        results:
+          - DIAMOND
+          - DIAMOND
+          - DIAMOND
+```
 
-      reel-stop-ticks: [20, 30, 40]
+---
 
-こういうスロットを作ったとしよう(wikiの使い方不慣れで空白多いしなんか変だけど許して)
+### modes
 
-high_risk:  スロットの名前 high_riskの部分を変えれる(日本語不可)
+モードごとの挙動設定。
 
-symbols:    絵柄の部分
+```yaml
+modes:
+  モード名:
+    cost-multiplier: 1.0       # ベット倍率
+    prize-multiplier: 1.0      # 配当倍率
+    message: "&7[通常モード]"  # モード表示メッセージ（省略可）
 
-nether_star:ただのシンボルの名前 適当でok
+    # シンボル出現重みの上書き（省略可）
+    symbol-weights:
+      DIAMOND: 2.0
+      COAL: 0.5
 
-material: GOLD_INGOT絵柄 これはすべて大文字じゃないとダメ
+    # 通常回転の設定上書き（省略で effect: の値を使う）
+    spin-duration: 60
+    change-interval: 2
+    reel-speed: [2, 3, 4]
+    reel-stop-ticks: [40, 60, 80]
 
-natural: true  演出とかなしで揃うかどうか(だがしかし機能しないからどうでもいい)
+    # 揃い・リーチ防止
+    prevent-match: false       # trueで全揃い防止（prizeパターンも含む）
+    prevent-reach: false       # trueでリーチ防止
 
-custom-model-data: 24 たぶん一番重要 テクスチャパックのカスタムモデルデータ
+    # モード変更時の通知
+    change-player-message: "&6ボーナス突入！"   # 本人のみ（リスト可）
+    change-broadcast: "&6%player%がボーナス突入！"  # 全体（リスト可）
 
-cost: 1000.0   1回転の値段(vault連携しないと反応なし)
+    # モード変更時の効果音
+    stop-spin-sound-on-change: false    # trueで全音停止
+    enter-sound: ENTITY_PLAYER_LEVELUP  # 入場効果音
+    enter-sound-volume: 1.0
+    enter-sound-pitch: 1.0
 
-default-mode: "normal" 通常のモード([モードは下に記載](https://github.com/Ora000/frameslotmatchine/wiki#3%E3%83%A2%E3%83%BC%E3%83%89%E8%A8%AD%E5%AE%9A))
+    # モード中のBGM
+    mode-music: "minecraft:slot.bgm"   # ループ再生（省略可）
+    mode-music-volume: 1.0
+    mode-music-pitch: 1.0
 
-effect:    なんて説明したらいいんだろこれ
+    # スピン開始時の変数変更
+    variable-changes:
+      count:
+        operation: add
+        value: -1
 
-duration: 40  おぼえてない 確か通常時スロットが回る時間(単位はtick)
+    # スピン終了後の変数変更
+    spin-end-variable-changes:
+      count:
+        operation: add
+        value: 1
 
-change-interval: 2   なにこれ
+    # スピン終了後のメッセージ
+    spin-end-player-message: "&7残り${count}回"
+    spin-end-broadcast: "&e%player%がスピン！"
 
-sound: "BLOCK_NOTE_BLOCK_HARP"   通常時に回ったときになる音
+    # 確定出目（条件が合うとカスタム演出なしで指定の目が揃う）
+    guaranteed-results:
+      1:
+        condition: "${count} >= 5"
+        results:
+          - DIAMOND
+          - DIAMOND
+          - DIAMOND
 
-win-sound: "ENTITY_PLAYER_LEVELUP"   勝ったときになる音
+    # 通常回転の結果パターン固定（weightで重み付け）
+    normal-results:
+      1:
+        weight: 3.0
+        pattern:
+          - IRON_NUGGET:11
+          - IRON_NUGGET:12
+          - IRON_NUGGET:13
+```
 
-reel-speed: [1.5, 1.5, 1.5]   通常時にリールが回るスピード(単位はtick)
+---
 
-reel-stop-ticks: [20, 30, 40]  通常時にリールが止まるとき(単位はtick)
+### prizes
 
-# **2.カスタム演出設定**
+絵柄が揃ったときの設定。
 
-      csbb3:
-        description: "チャレンジ開始 水"
-        chance: 25.0
-        modes: [re]
-        broadcast: "§6§l何か落ちている..."
-        steps:
-          step1:
-            delay: 10
-            repeat: 10
-            sound: "BLOCK_NOTE_BLOCK_HARP"
-            items: [empty, random, random]
-          step2:
-            delay: 10
-            repeat: 2
-            sound: "BLOCK_NOTE_BLOCK_HARP"
-            items: [random, DIAMOND:5, random]
-          step3:
-            delay: 10
-            repeat: 2
-            sound: "BLOCK_NOTE_BLOCK_HARP"
-            items: [DIAMOND, DIAMOND, random]
-          step4:
-            delay: 10
-            sound: "minecraft:slot_ooatari1"
-            items: [DIAMOND, DIAMOND, DIAMOND]
+```yaml
+prizes:
+  "DIAMOND-DIAMOND-DIAMOND":   # パターン（MATERIAL or MATERIAL:CMD をハイフン区切り）
+    money: 10000.0             # 賞金
 
-これは別の自分が作ったスロットから持ってきたやつ
+    # ワイルドカード（その位置は何でも当選）
+    # "DIAMOND-random-random" → 左がダイヤなら当選
+    # "random-*-random"       # * も同じ意味
 
-これができたらかなり面白くなる
+    message: "&6大当たり！"      # 本人のみ（リスト可、省略可）
+    broadcast: "&6%player%が大当たり！"   # 全体チャット（リスト可、省略可）
+    player-message: "&e賞金: %prize%円"  # 本人のみ追加メッセージ（省略可）
+    end-broadcast: "&b終了！"            # 結果確定後の全体チャット（省略可）
+    end-player-message: "&b終了！"       # 結果確定後の本人メッセージ（省略可）
 
-csbb3:   演出名 なんでもok(日本語no)
+    win-sound: ENTITY_PLAYER_LEVELUP     # 当選音（省略でeffect:のwin-sound）
+    win-sound-volume: 1.0
+    win-sound-pitch: 1.0
 
-description: "チャレンジ開始 水"   演出名 なんでもok(日本語ok)
+    win-effect: "diamond_win"   # win_effects.ymlの演出名（省略可）
 
-chance: 25.0  演出が出る確率  たしか小数点以下5桁くらいまで設定可能 たぶん！！！
+    # 全体タイトル通知（省略可）
+    title: "&6&l★ JACKPOT ★"
+    subtitle: "&e%player%が大当たり！"
+    title-fade-in: 10
+    title-stay: 70
+    title-fade-out: 20
 
-modes: [re]   この演出が出るモード([モードは以下省略](https://github.com/Ora000/frameslotmatchine/wiki#3%E3%83%A2%E3%83%BC%E3%83%89%E8%A8%AD%E5%AE%9A))
+    mode-change: "bonus"        # 移行先モード（省略可）
+    mode-change: [bonus, super] # リストで複数指定→ランダムに選択
 
-broadcast: "§6§l何か落ちている..."  全体チャットに表示させる文字  カラコ使用可能
+    # 条件付きモード移行
+    mode-change-condition: "${count} >= 10"   # 条件が真なら mode-change を使う
+    conditional-mode-changes:
+      1:
+        condition: "${count} >= 10"
+        mode: "super_bonus"
+      2:
+        condition: "${count} < 10"
+        mode: "bonus"
 
-**steps:   演出を設定する場所（この下から演出関係）**
+    variable-changes:
+      count:
+        operation: set
+        value: 10
 
-step1:   演出のステップ数(この場合は1回目)
+    stock-add: 5          # ストック追加数
+    stock-consume: 1      # ストック消費数
+    stock-payout: false   # trueでストックを全放出して賞金に加算
 
-delay: 10   ステップが表示される間隔(単位はtick)
-
-repeat: 10   ステップが表示される回数
-
-sound: "BLOCK_NOTE_BLOCK_HARP"   ステップが表示されるときに出る音
-
-## **ここ！！！重要！！！！**
-
-items: [empty, random, random]  
-
-ステップが表示されてる時に入る絵柄
-
-アイテム名を指定してもok((例:DIAMOND:25)みたいに:25と入力するとカスタムモデルデータも設定可能)
-
-random  ランダムに絵柄を表示する
-
-empty  何も絵柄を表示しない
-
-copy:0  特定の額縁の絵柄と同じにする(0or1or2が入力可能)
-
-keep　前の絵柄と同じ
-
-# **3.モード設定**
-
-    modes:
-      normal:
-        cost-multiplier: 1.0
-        prize-multiplier: 1.0
-        message: "§c[ハイリスクモード]"
-      
-      jackpot:
-        cost-multiplier: 1.0
-        prize-multiplier: 100.0
-        message: "§5§l[★★★ ジャックポット ★★★] 配当100倍！"
-
-...うん、明らかに配当100倍がおかしい気がするけど気のせいだよ？気のせいだからね？
-
-modes:　　説明不要
-
-normal:　 モードの名前(日本語不可)
-
-cost-multiplier: 1.0　モード中に1回転にかかる金額(倍率)
-
-prize-multiplier: 1.0　モード中に当選時にもらえる金額(倍率)
-
-message: "§5§l[★★★ ジャックポット ★★★] 配当100倍！"  モードに突入したときに全体表示される文字
-
-なーんだ、簡単じゃん
-
-そう思ったそこのお前、頭ヒルチャールになるな
-
-変数来たら一気に複雑になるぞ
-
-# **4.報酬設定**
-
-    prizes:
-      "NETHER_STAR-NETHER_STAR-NETHER_STAR":
-        money: 100000.0
-        message: "§d§l超ジャックポット！！！"
+    # モードごとの上書き
+    mode-prizes:
+      bonus:
+        money: 50000.0          # bonusモードでは5万円
         mode-change: "jackpot"
-      
-      "DIAMOND-DIAMOND-DIAMOND":
-        money: 50000.0
-        message: "§b§lダイヤ3つ！大当たり！"
-        mode-change: null
+        message: "&6ボーナス中大当たり！"
+        broadcast: "&c%player%がボーナス中に当たった！"
+        miss: false             # trueにするとこのモードではずれ扱い
+      normal:
+        miss: true              # normalモードではこのパターンでも外れ
 
-...もう何も言わないぞ。
-
-prizes:   (ry
-
-"NETHER_STAR-NETHER_STAR-NETHER_STAR":   絵柄設定(もちろん:25みたいにカスタムモデルデータ対応)
-
-money: 100000.0   もらえる金額
-
-message: "§d§l超ジャックポット！！！"  当たったときに全体に表示させる文字
-
-mode-change: "jackpot"   当たったときに変わるモード
-
-
-
-...さて、これで一通りの紹介は終わった...
-
-
-
-**残念 まだ変数がある**
-
-# **5.変数**
-
-説明めんどいからここからちょっと雑になる sry
-
-    variables:
-      昇格チャンス: 0
-      回数: 0
-      チャンスタイム: -1
-
-最初に書かないといけないやつ(high_risk:(スロットの名前)の次)
-
-variables:　最初に設定される変数(変数名は日本語可能)
-
-        guaranteed-results:
-          # 順序が重要!厳しい条件を上に
-          finish:
-            condition: "回数 <= 0"
-            results: [COBBLESTONE, COBBLESTONE, COBBLESTONE]
+    # 揃い後の確率出目（演出で止まった後にさらに出目を変える）
+    post-spin-results:
+      1:
+        weight: 3.0
+        condition: "${count} > 0"
+        pattern: [DIAMOND, DIAMOND, DIAMOND]
+        mode-change: "bonus"
+        message: "&6変化！"
+        broadcast: "&e変化演出！"
+        money: 1000
         variable-changes:
-          昇格チャンス:
-            operation: set
-            value: 0
-        spin-end-variable-changes:
-          チャンスタイム:
-            operation: subtract
-            value: 1
+          count:
+            operation: add
+            value: -1
+```
 
-これはmodeの部分
+**プレースホルダー:**
 
-guaranteed-results:  if文みたいなやつ  もし特定の変数の文字が...なら...みたいなかんじ
+| プレースホルダー | 内容 |
+|---|---|
+| `%player%` | プレイヤー名 |
+| `%prize%` | 獲得金額 |
+| `%multiplier%` | モード倍率 |
+| `${変数名}` | スロット変数の値 |
 
-finish:   名前 なんでも(日本語不可)
+---
 
-condition: "回数 <= 0"   ifの部分  "回数"は変数名 
+### sign
 
-results: [COBBLESTONE, COBBLESTONE, COBBLESTONE]  成功時に揃わせる絵柄(カスタムモデルデータ可能)
+看板の表示設定。テンプレート内に書く。
 
-variable-changes:  モードに突入したときに変更する変数
+```yaml
+sign:
+  big-win-mode: "bonus"       # 大当たりと判定するモード名（複数可）
+  big-win-mode:               # リスト形式でも可
+    - "bonus"
+    - "super_bonus"
+  win-reset-mode: "normal"    # このモードに移行したら2行目リセット（複数可）
+```
 
-set add subtractが可能だったはず
+**看板レイアウト:**
 
-spin-end-variable-changes:   そのモードで1回転回した時に変更する変数
+| 行 | 色 | 内容 |
+|---|---|---|
+| 1行目 | 赤太文字 | `大当: N` — 大当たり累計。big-win-mode中は赤↔黄点滅 |
+| 2行目 | 金太文字 | 当選直後: `★★★V★★★` / 継続中: `継続:N` / リセット後: `前回:N` |
+| 3行目 | 緑太文字 | `スタート: N` — win-reset-mode後に回した回数 |
 
-        variable-changes:
-          回数:
-            operation: subtract    # 演算方法
-            value: 1
-        end-player-message: "§b§l残り: ${回数} 回"
-        conditional-mode-changes:
-          why:
-            condition: "チャンスタイム >= 0"
-            mode: "why"
+---
 
-これはpriceの部分
+### win_effects.yml
 
-variable-changes:   揃ったときに変更させる変数(variable-changes:と使い方は同じ)
+当選時のパーティクル・アイテム飛来演出。プラグインフォルダに自動生成される。
 
-end-player-message:  揃った後にプレイヤーに表示させる文字( ${回数} これで変数の数が表示可能)
+```yaml
+effects:
+  演出名:
+    steps:
+      1:
+        delay: 0               # この演出開始からのtick遅延
 
-conditional-mode-changes:   guaranteed-results:のオルタネイティブバージョン 使い方は同じ
+        # パーティクル（省略可）
+        particles:
+          1:
+            type: FIREWORKS_SPARK   # Particleの種類（大文字）
+            count: 30
+            spread: 0.5             # 拡散範囲
 
-mode: "why"  成功したときに変更するモード
+        # アイテム飛来（省略可）
+        item-throw:
+          material: DIAMOND
+          count: 5
+          custom-model-data: 0      # 省略可
+          throw-delay: 3            # アイテム間のtick遅延（0または省略で同時）
+          lifetime: 60              # 消えるまでのtick（デフォルト60=3秒）
 
-変数の説明終わったぞ おい
+          # 発射元オフセット（額縁中心からのずれ）
+          offset-x: 0.0
+          offset-y: 0.5
+          offset-z: 0.0
 
-# **さいごに**
+          # 飛来先オフセット（椅子/プレイヤー座標からのずれ）
+          target-offset-x: 0.0
+          target-offset-y: 0.5
+          target-offset-z: 0.0
 
-ひとまず一通りのおおまかな設定はこれだけ
+          # ランダム方向モード（trueにすると椅子へ誘導しない）
+          random-direction: true
+          direction-spread-min: 0.0    # 水平拡散角度の最小値（度）
+          direction-spread-max: 360.0  # 水平拡散角度の最大値（度）
+          # direction-spread: 360.0    # 固定角度でも可
+          speed-min: 0.3               # 水平速度の最小値
+          speed-max: 0.8               # 水平速度の最大値
+          vy-min: 0.2                  # 上方向速度の最小値
+          vy-max: 0.6                  # 上方向速度の最大値
 
-ただここに書かれてない設定とかがかなりあるからそれは暇なときに編集しておく
+          # 誘導モード（random-direction: false）の設定
+          arc-height: 0.5             # 放物線の高さ
+          arc-height-random: 0.2      # 高さのランダム幅
+          speed-multiplier: 1.0       # 速度倍率
+```
 
-それじゃ  良きスロットライフを！
+使用するには prizes の `win-effect:` に演出名を指定する。
 
-# **ちょっと深い設定**
-面白いスロットを作るときにぜひ
-## **1.カスタム演出**
+```yaml
+prizes:
+  "DIAMOND-DIAMOND-DIAMOND":
+    win-effect: "演出名"
+```
 
-Itemの指定の部分では
+---
 
-random, copy:(数値), empty, keepのほかに、sequential, symbol:(数値), offset:(数値):(数値2):randomも可能
+## slots.yml
 
-### **randomとsequentialの違い**
-random: 完全にランダム 順番とか関係なし
+スロット配置データ。`/frameslot create` で自動生成。手動編集も可能。
 
-sequential: 順番にランダム 
+```yaml
+slots:
+  スロットID:
+    button:              # レバー（スタートボタン）の座標
+      world: world
+      x: 100
+      y: 64
+      z: 100
+    frames:              # 絵柄を表示する額縁の座標（0番目から順に左→右）
+      '0':
+        world: world
+        x: 101
+        y: 64
+        z: 100
+      '1': ...
+      '2': ...
+    seat:                # 椅子の座標（Gsit連携、省略可）
+      world: world
+      x: 100
+      y: 64
+      z: 98
+    sign:                # 看板の座標（省略可）
+      world: world
+      x: 102
+      y: 64
+      z: 100
+    push-buttons:        # ボタン演出用額縁の座標（省略可）
+      '0': ...
+    display-frames:      # 演出用額縁（省略可）
+      '0':
+        name: df1        # display-itemsで参照する名前
+        world: world
+        x: 103
+        y: 64
+        z: 100
+        glow: false      # trueにすると輝く額縁を使用
+    template: default    # 使用するテンプレート名
+```
 
-randomはハズレとして、sequentialは回転中の演出として使える！
+---
 
-他
+## コマンド一覧
 
-symbol:(数値)  : symbolの部分
+**権限: `frameslot.admin`**
 
-offset:(数値):(数値2):random : randomの部分の(数値)の絵柄から(数値2)分前(後ろ)の絵柄にする
+| コマンド | 内容 |
+|---|---|
+| `/frameslot create <ID> <テンプレート>` | スロット作成開始 |
+| `/frameslot done` | 作成ステップを次へ進める・完了 |
+| `/frameslot cancel` | 作成キャンセル |
+| `/frameslot dfname <名前>` | 演出用額縁に名前をつける |
+| `/frameslot dfskip` | 演出用額縁の設置をスキップ |
+| `/frameslot remove <ID>` | スロット削除 |
+| `/frameslot list` | スロット一覧 |
+| `/frameslot info <ID>` | スロット情報表示 |
+| `/frameslot reload` | 設定リロード（win_effects.ymlも含む） |
+| `/frameslot simulate <ID> <回数>` | シミュレーション実行 |
+| `/frameslot effects` | カスタム演出一覧 |
+| `/frameslot templates` | テンプレート一覧 |
 
-## **2.モード設定**
-        normal-results:
-          pattern1:
-            weight: 10.0  # 50%
-            pattern: [IRON_NUGGET:31, IRON_NUGGET:26, IRON_NUGGET:27]
+**作成フロー（`/frameslot create` 後）:**
 
-normal-results: 通常時に揃う絵柄
-
-pattern1: パターン(数字は1,2,3...)
-
-weight: 10.0 絵柄が出る確率
-pattern: 出てくる絵柄
-
-## **3.報酬設定**
-製作中...
+1. リール額縁1つ目を右クリック
+2. リール額縁2つ目を右クリック
+3. リール額縁3つ目を右クリック（`/frameslot done` でスキップ可）
+4. レバーを右クリック
+5. 椅子（階段ブロック）を右クリック（`/frameslot done` でスキップ可）
+6. ボタン演出用額縁を右クリック（`/frameslot done` で完了）
+7. 看板を右クリック（`/frameslot dfskip` でスキップ）
+8. 演出用額縁を右クリックして `/frameslot dfname 名前` で命名（`/frameslot done` で完了）
