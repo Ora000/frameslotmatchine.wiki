@@ -34,7 +34,11 @@
 ## 2. 開発者向け — テンプレート設定
 
 テンプレートは `config.yml` の `templates:` 以下に書く。
-スロット作成時に `/frameslot create` → テンプレート名を指定して使う。
+スロット作成時に `/vframeslot create` → テンプレート名を指定して使う。
+
+> **v2.0.0の変更点**: プラグイン名を `FrameSlotMatchinePlugin` から **`VFrameSlotPlugin`** に変更。
+> メインコマンドも `/frameslot` から **`/vframeslot`** に変更した（`/frameslot` `/fs` `/slot` `/vfs` は引き続きエイリアスとして使用可能）。
+> 通常の3リール1列に加えて、**液晶リール(vリール)** を並行して持てるようになった。液晶リールは通常リールとは独立した額縁グループで、通常のリールと同時に回転する。
 
 ```yaml
 templates:
@@ -45,14 +49,21 @@ templates:
     prevent-match-in-normal: false # trueにするとnormalモードで揃い防止（後述のprevent-matchより古い設定）
     stock-multiplier: 10           # ストック放出時の倍率
 
+    # prizesとvprizesの当選が重複してよいかどうか（後述）
+    prize-overlap: true
+    prize-overlap-priority: normal
+
     symbols: ...
     random-display-symbols: ...
     symbol-groups: ...
+    vsymbols: ...                  # ← 追加：液晶リール専用の絵柄
+    vrandom-display-symbols: ...   # ← 追加：液晶リール回転中の表示絵柄
     variables: ...
     effect: ...
     custom-effects: ...
     modes: ...
     prizes: ...
+    vprizes: ...                   # ← 追加：液晶リール専用の報酬
     sign: ...
 ```
 
@@ -122,29 +133,33 @@ symbol-groups:
 
 ---
 
-### variables
+### vsymbols・vrandom-display-symbols （★液晶リール専用・追加）
 
-スロットが持つ内部変数。各種条件式や演出メッセージで使える。
-
-```yaml
-variables:
-  変数名: 初期値    # 数値または文字列
-  count: 0
-  チャンスタイム: -1
-```
-
-**変数の参照:**
-- メッセージ内: `${変数名}` → 値に置換
-- 条件式: `${変数名} >= 10` の形式
-
-**変数の変更（prizes / modes 内）:**
+液晶リール(vリール)は通常リールとは別の額縁グループとして独立している。
+書式は `symbols` / `random-display-symbols` と全く同じで、キー名の頭に `v` が付くだけ。
 
 ```yaml
-variable-changes:
-  変数名:
-    operation: add       # add / subtract / multiply / divide / set
-    value: 1
+vsymbols:
+  v_star:
+    material: NETHER_STAR
+    weight: 1.0
+  v_apple:
+    material: APPLE
+    weight: 5.0
+  v_gold:
+    material: GOLD_INGOT
+    weight: 8.0
+
+# 液晶リールの回転中に流れる絵柄（省略するとvsymbolsを使う）
+vrandom-display-symbols:
+  v_star:  { material: NETHER_STAR, weight: 1.0 }
+  v_apple: { material: APPLE,       weight: 5.0 }
+  v_gold:  { material: GOLD_INGOT,  weight: 8.0 }
 ```
+
+`vsymbols` / `vrandom-display-symbols` を両方とも省略した場合は、通常の `symbols` / `random-display-symbols` がフォールバックとして使われる。
+
+`reel-positions` も同様に使える（液晶リールのインデックスは0始まりで左から順）。
 
 ---
 
@@ -172,6 +187,10 @@ effect:
 
 カスタムサウンドキー（リソースパック）は小文字で書く。
 例: `minecraft:slot.start`
+
+> **液晶リールの回転速度・停止タイミングについて**: `reel-speed` / `reel-stop-ticks` は
+> 「通常リール3つ + 液晶リール分」を並べて最大6要素まで指定できる（通常1,2,3, 液晶1,2,3の順）。
+> 液晶側の値を省略すると、末尾の値やデフォルト値が使い回される。
 
 ---
 
@@ -213,7 +232,7 @@ custom-effects:
         broadcast: "&e演出中！"        # 全体チャット（省略可）
         player-message: "&a当たりそう！" # 本人のみ（省略可）
 
-        # リール絵柄の指定
+        # リール絵柄の指定（通常リール）
         items:
           - DIAMOND           # 固定絵柄（MATERIAL or MATERIAL:CMD）
           - random            # 完全ランダム（randomDisplaySymbolsからランダム）
@@ -229,6 +248,13 @@ custom-effects:
           - empty             # 額縁を空にする
           - null              # 変更しない
 
+        # 液晶リール(vリール)絵柄の指定（★追加）
+        # 書式・キーワードはitemsと全く同じ。vsymbols/vrandom-display-symbolsを参照する
+        v-items:
+          - v_star
+          - random
+          - keep
+
         # 演出用額縁の操作
         display-items:
           - "額縁名=DIAMOND"         # 指定マテリアルをセット
@@ -236,6 +262,11 @@ custom-effects:
           - "額縁名=empty"           # 空にする
           - "額縁名=null"            # 変更しない
           - "額縁名=${変数名}"       # 変数で動的指定
+
+        # 変更ブロックの操作（★追加、後述）
+        block-changes:
+          - "ブロック名=GLOWSTONE"   # 指定マテリアルに変更
+          - "ブロック名=null"        # 変更しない
 ```
 
 **guaranteed-results（確定出目）:**
@@ -253,6 +284,9 @@ modes:
           - DIAMOND
           - DIAMOND
 ```
+
+> guaranteed-results / normal-results は現状**通常リールのみ対応**。液晶リールは常に
+> vsymbols/vrandom-display-symbolsからの重み付きランダム抽選（＋揃い・リーチ防止）のみとなる。
 
 ---
 
@@ -278,9 +312,27 @@ modes:
     reel-speed: [2, 3, 4]
     reel-stop-ticks: [40, 60, 80]
 
-    # 揃い・リーチ防止
+    # 揃い・リーチ防止（通常リール）
     prevent-match: false       # trueで全揃い防止（prizeパターンも含む）
     prevent-reach: false       # trueでリーチ防止
+
+    # 液晶リール(vリール)専用の揃い・リーチ防止（★追加）
+    # 省略した場合は上のprevent-match/prevent-reachをそのまま流用する
+    v-prevent-match: false
+    v-prevent-reach: false
+
+    # 液晶リールを回す確率（★追加）
+    # 0〜100の数値。100(デフォルト)なら毎回回す。50なら50%の確率でしか回さない
+    v-spin-chance: 100.0
+
+    # 液晶リールを回さなかった場合に絵柄をどうするか（★追加）
+    # false(デフォルト): 前回止まった絵柄を表示したままにする
+    # true: 絵柄を消して空の状態にする
+    v-empty-when-not-spinning: false
+
+    # モードに入った瞬間の変更ブロック操作（★追加、後述）
+    block-changes:
+      - "ブロック名=STONE"
 
     # モード変更時の通知
     change-player-message: "&6ボーナス突入！"   # 本人のみ（リスト可）
@@ -330,6 +382,20 @@ modes:
           - IRON_NUGGET:11
           - IRON_NUGGET:12
           - IRON_NUGGET:13
+```
+
+**液晶リール設定の組み合わせ例:**
+
+```yaml
+modes:
+  normal:
+    v-spin-chance: 50.0             # 通常時は50%でしか液晶リールを回さない
+    v-empty-when-not-spinning: false
+    v-prevent-match: true           # 液晶側は揃い防止（通常側の演出に集中させたい時など）
+  bonus:
+    v-spin-chance: 100.0            # ボーナス中は必ず回す
+    v-prevent-match: false          # 揃い防止を切って当たりやすくする
+    v-prevent-reach: false
 ```
 
 ---
@@ -388,6 +454,10 @@ prizes:
     stock-consume: 1      # ストック消費数
     stock-payout: false   # trueでストックを全放出して賞金に加算
 
+    # 当選時の変更ブロック操作（★追加、後述）
+    block-changes:
+      - "ブロック名=DIAMOND_BLOCK"
+
     # モードごとの上書き
     mode-prizes:
       bonus:
@@ -396,6 +466,8 @@ prizes:
         message: "&6ボーナス中大当たり！"
         broadcast: "&c%player%がボーナス中に当たった！"
         miss: false             # trueにするとこのモードではずれ扱い
+        block-changes:          # ★mode-prizes内でも指定可能
+          - "ブロック名=EMERALD_BLOCK"
       normal:
         miss: true              # normalモードではこのパターンでも外れ
 
@@ -413,6 +485,8 @@ prizes:
           count:
             operation: add
             value: -1
+        block-changes:           # ★post-spin-results内でも指定可能
+          - "ブロック名=SEA_LANTERN"
 ```
 
 **プレースホルダー:**
@@ -423,6 +497,71 @@ prizes:
 | `%prize%` | 獲得金額 |
 | `%multiplier%` | モード倍率 |
 | `${変数名}` | スロット変数の値 |
+
+---
+
+### vprizes （★液晶リール専用の報酬・追加）
+
+液晶リール(vリール)の絵柄が揃ったときの設定。書式は `prizes` と全く同じで、
+`money` / `broadcast` / `mode-change` / `variable-changes` / `win-effect` / `block-changes` など
+`prizes` で使える項目はそのまま `vprizes` でも使える。
+
+```yaml
+vprizes:
+  "v_star-v_star-v_star":
+    money: 3000
+    broadcast: "&b&l%player%が液晶リールで大当たり！"
+    win-effect: sample_win
+    block-changes:
+      - "ブロック名=SEA_LANTERN"
+  "v_gold-v_gold-v_gold":
+    money: 800
+    broadcast: "&a%player%が液晶リールでゴールドを揃えた！"
+```
+
+> `mode-prizes` / `post-spin-results` の入れ子構造も `vprizes` の各エントリでそのまま使える。
+> ただし `vprizes` はテンプレートの `tables.*.payouts`（テーブル外部化）には未対応で、
+> テンプレート直下の `vprizes:` セクションのみで定義する。
+
+**prizesとvprizesの重複可否設定**（テンプレート直下）:
+
+```yaml
+prize-overlap: true             # true(デフォルト): 通常・液晶は独立して判定（同時当選もあり得る）
+                                  # false: 重複を許可しない
+prize-overlap-priority: normal  # "normal"(デフォルト): 通常リール優先。重複不可時、通常が当選したら液晶側はスキップ
+                                  # "v": 液晶リール優先。重複不可時、液晶が当選したら通常側はスキップ
+```
+
+---
+
+### 変更ブロック （★新機能）
+
+液晶リールの枠・土台などに使う「絵柄以外のブロック」を、名前を付けて登録しておき、
+`custom-effects` / `modes` / `prizes` / `vprizes` のいずれからでも材質を変更できる仕組み。
+
+**設定できる場所と書式:**
+
+| 設定場所 | キー | 説明 |
+|---|---|---|
+| `custom-effects.演出名.steps.ステップ名` | `block-changes:` | 演出のそのステップで変更 |
+| `modes.モード名` | `block-changes:` | そのモードに入った瞬間に変更 |
+| `prizes.パターン` | `block-changes:` | 当選時に変更 |
+| `prizes.パターン.mode-prizes.モード名` | `block-changes:` | モード別の当選上書き時に変更 |
+| `prizes.パターン.post-spin-results.N` | `block-changes:` | 揃い後の確率出目が選ばれた時に変更 |
+| `vprizes.パターン` （とその入れ子） | `block-changes:` | 液晶リール当選時に変更（prizesと同様） |
+
+書式はどこでも共通:
+
+```yaml
+block-changes:
+  - "ブロック名=マテリアル名"   # 指定した名前の変更ブロックをそのマテリアルに変える
+  - "ブロック名=${変数名}"      # 変数で動的指定も可
+  - "ブロック名=null"           # 変更しない（何もしない）
+```
+
+`ブロック名` はスロット作成時（`/vframeslot create`）に設置して名付けたものを指定する（後述）。
+複数の`block-changes`が同時に発火した場合は、後に評価された方が反映される
+（例: `prizes`本体→`mode-prizes`の順で、`mode-prizes`側が優先的に後勝ちする）。
 
 ---
 
@@ -446,6 +585,9 @@ sign:
 | 1行目 | 赤太文字 | `大当: N` — 大当たり累計。big-win-mode中は赤↔黄点滅 |
 | 2行目 | 金太文字 | 当選直後: `★★★V★★★` / 継続中: `継続:N` / リセット後: `前回:N` |
 | 3行目 | 緑太文字 | `スタート: N` — win-reset-mode後に回した回数 |
+
+> 現状、看板は通常リールの当選・大当たり回数のみを集計する。液晶リール(vprizes)側の
+> 当選回数は看板の集計には反映されない。
 
 ---
 
@@ -501,19 +643,23 @@ effects:
           speed-multiplier: 1.0       # 速度倍率
 ```
 
-使用するには prizes の `win-effect:` に演出名を指定する。
+使用するには prizes（または vprizes）の `win-effect:` に演出名を指定する。
 
 ```yaml
 prizes:
   "DIAMOND-DIAMOND-DIAMOND":
     win-effect: "演出名"
+
+vprizes:
+  "v_star-v_star-v_star":
+    win-effect: "演出名"   # vprizesでも同様に使える
 ```
 
 ---
 
 ## slots.yml
 
-スロット配置データ。`/frameslot create` で自動生成。手動編集も可能。
+スロット配置データ。`/vframeslot create` で自動生成。手動編集も可能。
 
 ```yaml
 slots:
@@ -528,6 +674,14 @@ slots:
         world: world
         x: 101
         y: 64
+        z: 100
+      '1': ...
+      '2': ...
+    v-frames:             # ★追加：液晶リール(vリール)の額縁座標（0番目から順に左→右）
+      '0':
+        world: world
+        x: 101
+        y: 66
         z: 100
       '1': ...
       '2': ...
@@ -551,6 +705,13 @@ slots:
         y: 64
         z: 100
         glow: false      # trueにすると輝く額縁を使用
+    change-blocks:        # ★追加：変更ブロック（省略可）
+      '0':
+        name: v-frame-base  # block-changesで参照する名前
+        world: world
+        x: 101
+        y: 65
+        z: 100
     template: default    # 使用するテンプレート名
 ```
 
@@ -560,31 +721,44 @@ slots:
 
 **権限: `frameslot.admin`**
 
+**メインコマンドは `/vframeslot`。旧名 `/frameslot`（および `/fs` `/slot` `/vfs`）は
+互換のためエイリアスとして引き続き使用できる。**
+
 | コマンド | 内容 |
 |---|---|
-| `/frameslot create <ID> <テンプレート>` | スロット作成開始 |
-| `/frameslot done` | 作成ステップを次へ進める・完了 |
-| `/frameslot cancel` | 作成キャンセル |
-| `/frameslot dfname <名前>` | 演出用額縁に名前をつける |
-| `/frameslot dfskip` | 演出用額縁の設置をスキップ |
-| `/frameslot remove <ID>` | スロット削除 |
-| `/frameslot list` | スロット一覧 |
-| `/frameslot info <ID>` | スロット情報表示 |
-| `/frameslot reload` | 設定リロード（win_effects.ymlも含む） |
-| `/frameslot simulate <ID> <回数>` | シミュレーション実行 |
-| `/frameslot effects` | カスタム演出一覧 |
-| `/frameslot templates` | テンプレート一覧 |
+| `/vframeslot create <ID> <テンプレート> [--no-stair] [--no-button] [--with-vreels]` | スロット作成開始（`--with-vreels`で液晶リールも設置） |
+| `/vframeslot done` | 作成ステップを次へ進める・完了 |
+| `/vframeslot cancel` | 作成キャンセル |
+| `/vframeslot vskip` | ★追加：液晶リールの設置をスキップしてレバー設置へ進む |
+| `/vframeslot dfname <名前>` | 演出用額縁に名前をつける |
+| `/vframeslot dfskip` | 演出用額縁の設置をスキップ（変更ブロックの設置へ進む） |
+| `/vframeslot cbname <名前>` | ★追加：変更ブロックに名前をつける |
+| `/vframeslot cbskip` | ★追加：変更ブロックの設置をスキップして作成完了 |
+| `/vframeslot remove <ID>` | スロット削除 |
+| `/vframeslot list` | スロット一覧 |
+| `/vframeslot info <ID>` | スロット情報表示 |
+| `/vframeslot reload` | 設定リロード（win_effects.ymlも含む） |
+| `/vframeslot simulate <ID> <回数>` | シミュレーション実行（液晶リール(vprizes)の還元率・当選内訳も表示） |
+| `/vframeslot effects` | カスタム演出一覧 |
+| `/vframeslot templates` | テンプレート一覧 |
 
-**作成フロー（`/frameslot create` 後）:**
+**作成フロー（`/vframeslot create` 後）:**
 
 1. リール額縁1つ目を右クリック
 2. リール額縁2つ目を右クリック
-3. リール額縁3つ目を右クリック（`/frameslot done` でスキップ可）
-4. レバーを右クリック
-5. 椅子（階段ブロック）を右クリック（`/frameslot done` でスキップ可）
-6. ボタン演出用額縁を右クリック（`/frameslot done` で完了）
-7. 看板を右クリック（`/frameslot dfskip` でスキップ）
-8. 演出用額縁を右クリックして `/frameslot dfname 名前` で命名（`/frameslot done` で完了）
+3. リール額縁3つ目を右クリック（`/vframeslot done` でスキップ可）
+4. **（★追加）** `--with-vreels` を付けた場合、続けて液晶リールの額縁を左→中→右の順に右クリック
+   （`/vframeslot vskip` で液晶リールなしのままレバー設置へ進める）
+5. レバーを右クリック
+6. 椅子（階段ブロック）を右クリック（`/vframeslot done` でスキップ可）
+7. ボタン演出用額縁を右クリック（`/vframeslot done` で完了）
+8. 看板を右クリック（`/vframeslot dfskip` でスキップ）
+9. 演出用額縁を右クリックして `/vframeslot dfname 名前` で命名（`/vframeslot done` で完了、
+   `/vframeslot dfskip` で変更ブロックの設置へ進む）
+10. **（★追加）** 変更ブロックを設置して `/vframeslot cbname 名前` で命名
+    （`/vframeslot done` で作成完了、`/vframeslot cbskip` で変更ブロックなしのまま完了）
+
+通常額縁・輝く額縁(GlowItemFrame)のどちらでも、リール・液晶リール・演出用額縁として設置できる。
 
 
 いやー....AIってすごいね()
