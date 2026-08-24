@@ -133,6 +133,66 @@ symbol-groups:
 
 ---
 
+### variables （スロットの内部変数と variable-changes の書き方）
+
+スロットが持つ内部変数。プレイヤーごとではなく**スロット機体ごと**に保持され、条件式・演出メッセージ・
+モード判定など、あらゆる箇所で参照できる。テンプレート直下に初期値を書く。
+
+```yaml
+variables:
+  count: 0          # 数値
+  chance_meter: 0
+  greeting: "はじめまして"   # 文字列も可
+```
+
+**変数の参照:**
+
+- メッセージ内: `${変数名}` と書くとその値に置換される（例: `"残り${count}回"`）
+- 条件式: `"${count} >= 10"` のように比較式の中で使う（変数同士の比較・AND/OR条件も可、後述の`variable-mode-changes`を参照）
+
+**変数の変更（`variable-changes` の書き方）:**
+
+`prizes`・`modes`・`variable-mode-changes`・`custom-effects`（`post-spin-results`等）など、
+変数を変更できる箇所はどこも共通してこの書式を使う。
+
+```yaml
+variable-changes:
+  変数名:
+    operation: add       # 演算の種類（下表を参照）
+    value: 1              # 演算に使う値
+```
+
+**operation の種類:**
+
+| operation | 意味 | value の書き方 |
+|---|---|---|
+| `set` | 値をそのまま代入する（省略時のデフォルト） | 数値または文字列 |
+| `add` （`+`でも可） | 現在値に加算する | 数値 |
+| `subtract` （`-`でも可） | 現在値から減算する | 数値 |
+| `multiply` （`*`でも可） | 現在値に乗算する | 数値 |
+| `divide` （`/`でも可） | 現在値を除算する（0除算は無視される） | 数値 |
+| `random` | **指定した範囲内のランダムな整数を代入する** | `"最小値-最大値"` の文字列（例: `"1-10"`） |
+
+**`operation: random` の使用例:**
+
+```yaml
+variable-changes:
+  chance_meter:
+    operation: random
+    value: "1-10"        # 1〜10のランダムな整数を chance_meter に代入する
+  bonus_gauge:
+    operation: random
+    value: "50-100"      # 50〜100のランダムな整数を bonus_gauge に代入する
+```
+
+- `value` は文字列で `"最小値-最大値"` の形式（ハイフン区切り）。両端を含む範囲でランダムな**整数**が選ばれる
+- 小数のランダム範囲や、負の値を含む範囲（例: `"-10--1"`）には対応していない。負の範囲を扱いたい場合は
+  正の範囲でランダム値を出してから`subtract`で調整するなどの工夫が必要
+- `set`のように固定値ではなく、スピンごとに変数の中身を変えたい時（ゲージのランダム増減、抽選確率の
+  揺らぎなど）に使う。`add`/`subtract`と組み合わせて「ランダムな量だけ増減させる」設計もできる
+
+---
+
 ### vsymbols・vrandom-display-symbols （★液晶リール専用・追加）
 
 液晶リール(vリール)は通常リールとは別の額縁グループとして独立している。
@@ -267,7 +327,99 @@ custom-effects:
         block-changes:
           - "ブロック名=GLOWSTONE"   # 指定マテリアルに変更
           - "ブロック名=null"        # 変更しない
+
+        # このステップでモードを変更する（★新機能）
+        # 絵柄が揃ったか・当選したかに関係なく、演出がこのステップに到達した瞬間に発動する
+        mode-change: "bonus"                        # 単一モード名を直接指定
+        # mode-change: ["bonus", "super_bonus"]      # リストで複数指定するとランダムに1つ選ばれる
+        # mode-change-condition: "${count} >= 10"    # mode-changeを使う条件（省略時は無条件で移行）
+        # conditional-mode-changes:                  # 条件付きモード移行（複数条件、最優先で評価される）
+        #   1:
+        #     condition: "${count} >= 10"
+        #     mode: "super_bonus"
+        #   2:
+        #     condition: "${count} < 10"
+        #     mode: "bonus"
 ```
+
+**custom-effectsでのモード変更について:**
+
+- `conditional-mode-changes` → `mode-change`(+`mode-change-condition`) → `mode-change`のリスト、の優先順位で評価される（`prizes`と同じロジック）
+- モード変更時には、通常のモード変更（`prizes`の`mode-change`や`variable-mode-changes`）と同様に、
+  移行先モードの`variable-changes`・`change-player-message`・`change-broadcast`・入場サウンド・`mode-music`の
+  切り替え・`block-changes`が全て適用される
+- ステップの実行タイミング（`delay`で指定した時刻）でモード変更が発動するため、演出の途中で
+  段階的にモードを切り替える、といった使い方ができる
+
+---
+
+### ボタン演出（wait-for-button）の使い方
+
+演出の途中でプレイヤーに額縁を押させて（または一定時間待って）続きを進める「ボタン演出」の作り方。
+
+**1. 前提: スロット作成時に押しボタン用の額縁を設置しておく**
+
+`/vframeslot create` の対話式作成で、押しボタン設置のステップ（手順6）で額縁を最低1つ設置する。
+`/vframeslot done` でこのステップをスキップした場合、押しボタンが存在しないためボタン演出は使えない。
+
+**2. （任意）押しボタンの見た目をテンプレートで設定する**
+
+省略すると、緑色のガラス板＋「押せ!」という表示になる。テンプレート直下に書く。
+
+```yaml
+push-buttons:
+  button1:
+    material: LIME_STAINED_GLASS_PANE
+    custom-model-data: 0     # 省略可
+    name: "&a&l押せ!"
+  button2:
+    material: YELLOW_STAINED_GLASS_PANE
+    name: "&e&lチャンス!"
+```
+
+**3. custom-effectsのステップに `wait-for-button: true` を書く**
+
+```yaml
+custom-effects:
+  reach_effect:
+    chance: 20.0
+    steps:
+      1:
+        delay: 10
+        broadcast: "&c&lリーチ！"
+        items: ["seven", "seven", "random"]
+      2:
+        delay: 5
+        player-message: "&e&lボタンを押してチャンスを掴め！"
+        wait-for-button: true    # ← ここでプレイヤーの入力を待つ
+      3:
+        # ボタンが押される（またはタイムアウトする）とここから再開される
+        delay: 10
+        items: ["seven", "seven", "seven"]
+        broadcast: "&6&l大当たり演出発動！"
+```
+
+**動作の仕組み:**
+
+1. `wait-for-button: true` のステップに到達すると、設置済みの押しボタン額縁が**全て**表示され、
+   プレイヤーに「>>> ボタンを押してください! <<<」と通知される
+2. それ以降のステップ（`3`以降）は、ボタンが押されるかタイムアウトするまで一切実行されない
+   （時間差で自動的に進んでしまうことはない）
+3. プレイヤーが押しボタン額縁のいずれか1つを右クリックすると、押しボタンは全て非表示に戻り、
+   演出は次のステップから再開される
+4. どの押しボタンを押しても同じ動作（演出を先に進めるだけ）で、押した額縁ごとに違う分岐は
+   現状できない
+5. **30秒間**誰も押さなかった場合、「タイムアウト! 自動的に続行します。」と表示され、
+   自動的に次のステップへ進む
+6. スロットを回しているプレイヤー以外が押しボタンをクリックしても反応しない
+   （「このスロットは別のプレイヤーが使用中です!」と表示される）
+
+**注意点:**
+
+- `wait-for-button: true` を複数のステップに設定した場合、それぞれのステップで独立してボタン入力待ちが発生する
+- ボタン演出中に`step-loops`でループさせている場合、ループの各回でボタン入力待ちが発生する
+
+---
 
 **guaranteed-results（確定出目）:**
 
@@ -285,8 +437,97 @@ modes:
           - DIAMOND
 ```
 
-> guaranteed-results / normal-results は現状**通常リールのみ対応**。液晶リールは常に
-> vsymbols/vrandom-display-symbolsからの重み付きランダム抽選（＋揃い・リーチ防止）のみとなる。
+> **★不具合修正**: 同じマテリアルを複数のリールに `reel-positions` で個別定義している構成
+> （例: 左リール専用の`DIAMOND`と右リール専用の`DIAMOND`を別エントリとして持つ場合）で、
+> `guaranteed-results` / `normal-results`（およびv版）の3リール目（右端）が意図した絵柄で
+> 表示されないことがあった。リール番号を考慮してシンボル定義を検索するよう修正済み。
+
+> `guaranteed-results` / `normal-results` は液晶リール(vリール)にも対応している。
+> 液晶リール専用に `v-guaranteed-results` / `v-normal-results` を同じ書式で指定できる
+> （後述）。指定がない場合、液晶リールは常にvsymbols/vrandom-display-symbolsからの
+> 重み付きランダム抽選（＋揃い・リーチ防止）になる。
+
+---
+
+### jingles （custom-effectsで指定して鳴らす、一定確率の追加サウンド）
+
+`custom-effects` の特定の演出が発動した時だけ、決まった確率でランダムなタイミングに鳴らす
+「おまけの効果音」を設定する機能。**`jingles:` はテンプレート直下にジングルの「定義集」を書き、
+実際にどの演出でどのジングルを使うかは `custom-effects.演出名.jingles:` でジングル名を指定する。**
+指定しなかった演出ではジングルは一切鳴らない。
+
+`custom-effects` の `sound:`（そのステップに来たら必ず鳴る音）とは別物で、`jingles` は
+指定した演出が発動するたびに独立して抽選され、鳴るかどうか・どのタイミングで鳴るか・
+どのジングルが選ばれるかが毎回変わる。
+
+**1. ジングルを定義する（テンプレート直下）**
+
+```yaml
+jingles:
+  chance_jingle:
+    sound: "BLOCK_NOTE_BLOCK_CHIME"    # BukkitのSound名、またはリソースパックのカスタムサウンドキー（小文字）
+    volume: 0.8
+    pitch: 1.3
+    chance: 15.0                       # このジングルが「候補」になる確率（0〜100%）。省略時100%
+    weight: 50.0                       # 複数のジングルが同時に候補になった場合の抽選ウェイト（省略時1.0）
+    from-sec: 1.5                      # 演出開始から何秒後以降に鳴らすか（省略可）
+    to-sec: 3.0                        # 演出開始から何秒後以内に鳴らすか（省略可、from-secと組み合わせて範囲指定）
+    display-frame-changes:             # 鳴ると同時に演出用額縁を変更する（省略可）
+      - "額縁名=DIAMOND"
+    player-message: "&#00CED1&l予感がする…"          # 鳴ると同時に本人だけに送るメッセージ（省略可）
+    broadcast: "&#00CED1%player%に何かが起きようとしている！"  # 鳴ると同時に全員に送るメッセージ（省略可）
+  rare_jingle:
+    sound: "ENTITY_ENDER_DRAGON_FLAP"
+    volume: 0.6
+    pitch: 1.5
+    chance: 3.0                        # レアな音は低確率に設定
+    weight: 50.0
+    player-message: "&#FF1493&l激レア演出！？"
+```
+
+**2. custom-effectsの演出でジングル名を指定する（複数指定可）**
+
+```yaml
+custom-effects:
+  reach_effect:
+    chance: 20.0
+    broadcast: "&c&lリーチ！"
+    # この演出が発動した時だけ、以下のジングルの中から抽選して鳴らす
+    jingles: ["chance_jingle", "rare_jingle"]
+    # jingles: "chance_jingle"  # 1つだけならリストにせず文字列で書いてもよい
+    steps:
+      1:
+        delay: 10
+        items: ["seven", "seven", "random"]
+```
+
+**動作の仕組み:**
+
+1. 対象の`custom-effects`が発動すると、その演出の`jingles:`で指定された名前のジングルだけを対象にする
+2. 対象ジングルそれぞれについて`chance`（0〜100%）の抽選を行い、「今回鳴る候補」を選ぶ
+   （`chance: 20.0`なら20%の確率でこのエントリが候補になる。省略時は100%＝毎回候補になる）
+3. 候補が複数あれば、`weight`（重み）で重み付き抽選をして最終的に鳴らす1つを選ぶ
+4. 候補が1つもなければ、その演出では何も鳴らない
+5. 選ばれたジングルは、`from-sec`〜`to-sec`の範囲内でランダムな時刻に1回だけ再生される
+   - `from-sec`のみ指定 → その秒数ちょうどに再生
+   - `to-sec`のみ指定 → 0秒〜to-secの間でランダムな時刻に再生
+   - 両方指定 → from-sec〜to-secの間でランダムな時刻に再生
+   - 両方省略 → ほぼ即時（1tick後）に再生
+6. `display-frame-changes`を指定すると、ジングル再生と同時に演出用額縁の絵柄も変更できる
+   （書式は`custom-effects`の`display-items`と同じ）
+7. `player-message`（★新機能）・`broadcast`（★新機能）を指定すると、ジングル再生と同時にメッセージも送れる
+   （`%player%`・`${変数名}`・`&#RRGGBB`のHEXカラーも使用可能）
+8. 音はスロットを回している本人にも他のプレイヤーにも聞こえる（位置ベースの再生）
+9. 新しい演出が発動すると、前回スケジュール済みだった未再生のジングルは自動的にキャンセルされる
+10. `custom-effects`の`jingles:`で指定した名前が`jingles:`定義集に見つからない場合は、
+    コンソールに警告が出て、その名前は無視される
+
+**用途の例:**
+
+- リーチ演出の途中でランダムなタイミングに「お、当たるかも」という煽り音を時々鳴らす（`chance`を低めに設定）
+- 大当たり確定演出でだけ、決まった時間帯に特別なジングルを混ぜる（`from-sec`/`to-sec`で範囲を絞る）
+- 複数の煽り音をランダムに使い分ける（`weight`で出現比率を調整）
+- 演出ごとに異なるジングル集を割り当てる（`reach_effect`には煽り音、`jackpot_effect`には歓喜の音、など）
 
 ---
 
@@ -334,6 +575,11 @@ modes:
     block-changes:
       - "ブロック名=STONE"
 
+    # このモード中、スピンを開始するたびに変更ブロックを元の材質に戻すか（★追加）
+    # false(デフォルト): 前回の演出等で変更されたままにする
+    # true: スピン開始時に必ず「設置/読み込み時点の元の材質」へリセットする
+    revert-block-changes-on-spin: false
+
     # モード変更時の通知
     change-player-message: "&6ボーナス突入！"   # 本人のみ（リスト可）
     change-broadcast: "&6%player%がボーナス突入！"  # 全体（リスト可）
@@ -344,18 +590,21 @@ modes:
     enter-sound-volume: 1.0
     enter-sound-pitch: 1.0
 
-    # モード中のBGM
+    # モード中のBGM（★スロットを回している本人にのみ聞こえる。周囲のプレイヤーには聞こえない）
     mode-music: "minecraft:slot.bgm"   # ループ再生（省略可）
     mode-music-volume: 1.0
     mode-music-pitch: 1.0
 
-    # スピン開始時の変数変更
+    # このモードに入った瞬間にのみ適用される変数変更（★毎スピンではなく、モード変更時の1回だけ）
     variable-changes:
       count:
         operation: add
         value: -1
+      chance_meter:
+        operation: random     # ランダムな値を代入する（後述）
+        value: "1-10"         # 1〜10のランダムな整数
 
-    # スピン終了後の変数変更
+    # スピン終了後の変数変更（こちらは毎スピン、そのモード中は常に適用される）
     spin-end-variable-changes:
       count:
         operation: add
@@ -374,6 +623,16 @@ modes:
           - DIAMOND
           - DIAMOND
 
+    # 液晶リール(vリール)専用の確定出目（★追加、書式はguaranteed-resultsと同じ）
+    # 未設定なら液晶リールはこの機能を使わず、通常のランダム抽選になる
+    v-guaranteed-results:
+      1:
+        condition: "${count} >= 5"
+        results:
+          - v_star
+          - v_star
+          - v_star
+
     # 通常回転の結果パターン固定（weightで重み付け）
     normal-results:
       1:
@@ -382,6 +641,16 @@ modes:
           - IRON_NUGGET:11
           - IRON_NUGGET:12
           - IRON_NUGGET:13
+
+    # 液晶リール(vリール)専用の結果パターン固定（★追加、書式はnormal-resultsと同じ）
+    # weightの合計が100未満の場合、残りは通常のランダム抽選に流れる（normal-resultsと同じ挙動）
+    v-normal-results:
+      1:
+        weight: 3.0
+        pattern:
+          - v_gold
+          - v_gold
+          - random
 ```
 
 **液晶リール設定の組み合わせ例:**
@@ -397,6 +666,68 @@ modes:
     v-prevent-match: false          # 揃い防止を切って当たりやすくする
     v-prevent-reach: false
 ```
+
+---
+
+### variable-mode-changes （★新機能）
+
+絵柄が揃ったかどうかに関係なく、**変数の値だけを条件にしてモードを自動的に切り替える**設定。
+テンプレート直下（`modes:` と同じ階層）に書く。
+
+```yaml
+variable-mode-changes:
+  1:
+    condition: "${count} <= 0"      # 変数条件式（prizesのmode-change-conditionと同じ書式）
+    mode: "normal"                  # 条件が真になった時の移行先モード
+    player-message: "&7通常モードに戻りました"   # 本人のみ（省略可）
+    broadcast: "&7%player%が通常モードに戻った"  # 全体（省略可）
+    variable-changes:               # モード移行時に適用する変数変更（省略可）
+      count:
+        operation: set
+        value: 0
+  2:
+    condition: "${chance_meter} >= 100"
+    mode: "bonus"
+    player-message: "&6&lチャンスゲージMAX！ボーナス突入！"
+    broadcast: "&6%player%がボーナスに突入した！"
+    variable-changes:
+      chance_meter:
+        operation: set
+        value: 0
+  3:
+    # 変数同士の比較 + AND条件の例
+    condition: "${total_win} >= ${total_bet} && ${spin_count} >= 10"
+    mode: "bonus"
+    player-message: "&6収支プラス達成でボーナス突入！"
+```
+
+**condition の書き方（★複合条件・変数同士の比較に対応）:**
+
+| 書き方 | 意味 |
+|---|---|
+| `"${count} >= 10"` | 変数 vs 数値 |
+| `"${a} >= ${b}"` | 変数 vs 変数 |
+| `"a >= b"` | `${}`を省略した書き方も可（変数名がそのまま書ける） |
+| `"${a} >= 10 && ${b} < 5"` | AND条件（両方の条件を満たす） |
+| `"${a} >= 10 \|\| ${b} >= 10"` | OR条件（どちらかの条件を満たす） |
+| `"${a} >= 10 && ${b} < 5 \|\| ${c} == 1"` | AND/ORの組み合わせ（`\|\|`で分割してから、各グループ内を`&&`で判定） |
+
+使える比較演算子は `>=` `<=` `>` `<` `==` `!=`。この書式は `variable-mode-changes` だけでなく、
+`mode-change-condition`、`conditional-mode-changes`、`guaranteed-results`/`v-guaranteed-results` の
+`condition:` でも共通して使える。
+
+**動作の仕組み:**
+
+- エントリは**上から順に**評価され、条件が最初に真になったエントリのモードへ移行する（それ以降のエントリは評価しない）
+- 既に条件を満たすモードに入っている場合は何もしない（無限ループ防止）
+- チェックのタイミングは以下の2箇所：
+  1. **スピン開始時** — 回転が始まる直前（料金徴収の後）
+  2. **スピン終了時** — 絵柄判定・`spin-end-variable-changes` が適用された直後（通常スピン・カスタム演出どちらでも）
+- `mode-change`（prizesベース、および後述の custom-effects の `mode-change`）と併用可能。両方の条件が
+  同時に成立する場合、スピン終了時は絵柄判定側（prizesのmode-change）が先に処理され、その後で
+  `variable-mode-changes`が評価される
+- モードの `variable-changes`（モードに入った瞬間の変数変更）は `variable-mode-changes` によるモード移行時にも
+  同様に適用される（`performModeChange` を経由するため）
 
 ---
 
@@ -468,6 +799,10 @@ prizes:
         miss: false             # trueにするとこのモードではずれ扱い
         block-changes:          # ★mode-prizes内でも指定可能
           - "ブロック名=EMERALD_BLOCK"
+        # 当選音もモードごとに上書きできる（★追加）。省略時はprizes本体のwin-sound→effectのwin-soundの順でフォールバック
+        win-sound: ENTITY_ENDER_DRAGON_GROWL
+        win-sound-volume: 1.0
+        win-sound-pitch: 0.8
       normal:
         miss: true              # normalモードではこのパターンでも外れ
 
@@ -497,6 +832,22 @@ prizes:
 | `%prize%` | 獲得金額 |
 | `%multiplier%` | モード倍率 |
 | `${変数名}` | スロット変数の値 |
+
+**カラーコードについて（★新機能）:**
+
+チャットメッセージ・ブロードキャスト・タイトル表示など、色を指定できる箇所（`message`、`broadcast`、
+`player-message`、`title`、`subtitle`、`jingles`の`player-message`/`broadcast`など）では、
+従来の `&a` `&6` `&l` のようなレガシーカラーコードに加えて、**`&#RRGGBB` 形式のHEXカラーコードも使える。**
+
+```yaml
+broadcast: "&#FFD700&l大当たり！"          # 金色（HEX指定）
+player-message: "&#FF69B4ピンク色のテキスト"  # レガシーコードと混在も可能
+message: "&a緑色のテキスト &#00CED1ここだけHEX指定"
+```
+
+- `#` の後は6桁の16進数（`RRGGBB`）で指定する（大文字・小文字どちらでも可）
+- レガシーカラーコード（`&a`〜`&f`、`&0`〜`&9`、`&l`太字、`&k`ランダム文字化けなど）と自由に混在できる
+- 看板（`sign`）の表示は対象外（Minecraftの看板はレガシーカラーコードのみ対応のため）
 
 ---
 
@@ -562,6 +913,25 @@ block-changes:
 `ブロック名` はスロット作成時（`/vframeslot create`）に設置して名付けたものを指定する（後述）。
 複数の`block-changes`が同時に発火した場合は、後に評価された方が反映される
 （例: `prizes`本体→`mode-prizes`の順で、`mode-prizes`側が優先的に後勝ちする）。
+
+**次のスピンでブロックを戻すかどうか（★追加）**
+
+`modes.モード名` に `revert-block-changes-on-spin: true` を設定すると、そのモード中に
+プレイヤーがスピンを開始するたび、それまでの演出等で変更された変更ブロック全てを
+「スロット作成時（サーバー起動/リロード時点）に設置されていた元の材質」へ自動的にリセットする。
+
+```yaml
+modes:
+  normal:
+    revert-block-changes-on-spin: true   # 通常時は毎回リセットして、演出のたびにきれいな状態から始める
+  bonus:
+    revert-block-changes-on-spin: false  # ボーナス中は演出の変化を維持したい（デフォルトと同じ）
+```
+
+- デフォルトは `false`（戻さない・前回の変更を維持する）
+- 「元の材質」は各変更ブロックについて一度だけ記録される（プラグイン起動時・`/vframeslot reload`時点のブロック）ため、
+  手動でブロックを置き換えた場合はリロードするまで「元の材質」は更新されない
+- リセットはスピン**開始時**に行われるため、直前のスピンの演出結果が一瞬だけ見えたあとリセットされる動きになる
 
 ---
 
@@ -719,7 +1089,12 @@ slots:
 
 ## コマンド一覧
 
-**権限: `frameslot.admin`**
+**権限: `vframeslot.admin`**
+
+> VFrameSlotPluginは旧FrameSlotMatchinePluginとは**完全に別プラグイン**として動作する
+> （パッケージ・パーミッション・コマンドエイリアスを分離済み）。両方を同時に導入して
+> 併用できる。設定ファイルも `plugins/VFrameSlotPlugin/` 以下に独立して生成されるため、
+> 旧プラグインの `plugins/FrameSlotMatchinePlugin/` とは混ざらない。
 
 **メインコマンドは `/vframeslot`。旧名 `/frameslot`（および `/fs` `/slot` `/vfs`）は
 互換のためエイリアスとして引き続き使用できる。**
